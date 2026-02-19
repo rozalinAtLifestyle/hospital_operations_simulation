@@ -1,0 +1,760 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital of Waterloo Operations Dashboard</title>
+    <style>
+        :root {
+            --bg: #eef2f7;
+            --panel: #ffffff;
+            --panel-2: #f7f9fc;
+            --border: #d8e0ea;
+            --text: #16202a;
+            --muted: #5a6b7d;
+            --primary: #1f4f78;
+            --primary-2: #275f90;
+            --accent: #0d7a5f;
+            --warn: #9a6700;
+            --danger: #9f2d2d;
+            --shadow: 0 8px 24px rgba(10, 25, 40, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            background: radial-gradient(circle at top right, #f8fbff 0%, var(--bg) 55%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app {
+            max-width: 1360px;
+            margin: 0 auto;
+            display: grid;
+            gap: 16px;
+        }
+
+        .header {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 18px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .header h1 {
+            font-size: 1.4rem;
+            letter-spacing: 0.2px;
+        }
+
+        .header p {
+            color: var(--muted);
+            font-size: 0.92rem;
+            margin-top: 4px;
+        }
+
+        .time-pill {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 8px 12px;
+            font-size: 0.84rem;
+            color: var(--muted);
+        }
+
+        .tabs {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 8px;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .tab {
+            border: 1px solid var(--border);
+            background: #fbfdff;
+            color: #223042;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.92rem;
+        }
+
+        .tab:hover {
+            border-color: #aec4db;
+            background: #f2f7fd;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .content-grid {
+            display: grid;
+            gap: 16px;
+            grid-template-columns: 2fr 1fr;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 16px;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .metric-card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--panel-2);
+            padding: 10px;
+        }
+
+        .metric-label {
+            font-size: 0.73rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 6px;
+            line-height: 1.1;
+        }
+
+        .metric-sub {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .occupancy-wrap {
+            display: grid;
+            grid-template-columns: 130px 1fr;
+            gap: 14px;
+            align-items: center;
+            padding-top: 8px;
+        }
+
+        .donut {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            position: relative;
+            display: grid;
+            place-items: center;
+            background: conic-gradient(var(--primary) 0deg, var(--primary) 0deg, #dfe8f2 0deg);
+        }
+
+        .donut::before {
+            content: "";
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            position: absolute;
+        }
+
+        .donut-label {
+            z-index: 1;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .occ-line {
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 0.88rem;
+        }
+
+        .occ-main {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .beds-available {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-top: 4px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #f9fcff;
+        }
+
+        .beds-available .num {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .search input {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            min-width: 220px;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            border: 1px solid var(--primary);
+            background: var(--primary);
+            color: #fff;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.88rem;
+        }
+
+        .btn:hover {
+            background: var(--primary-2);
+            border-color: var(--primary-2);
+        }
+
+        .btn.secondary {
+            background: #fff;
+            color: var(--primary);
+        }
+
+        .table-wrap {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: auto;
+            max-height: 500px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 980px;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #e8edf3;
+            text-align: left;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            background: #f4f8fd;
+            color: #2b3a4a;
+            font-weight: 700;
+            z-index: 1;
+        }
+
+        th.sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        tr.recommended {
+            background: #f2f8ff;
+        }
+
+        tr:hover {
+            background: #fbfdff;
+        }
+
+        .badge {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 2px 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+
+        .badge.direct {
+            color: #0c4d3b;
+            background: #e4f8f2;
+            border-color: #b9eadb;
+        }
+
+        .badge.transfer {
+            color: #3d2a75;
+            background: #f1ebff;
+            border-color: #d7cafc;
+        }
+
+        .badge.priority-high {
+            color: #8a1f1f;
+            background: #ffe8e8;
+            border-color: #f6c9c9;
+        }
+
+        .badge.priority-medium {
+            color: #825400;
+            background: #fff3d9;
+            border-color: #f0dfb5;
+        }
+
+        .badge.priority-low {
+            color: #1b4f78;
+            background: #e9f2ff;
+            border-color: #cde0fb;
+        }
+
+        .right-col {
+            display: grid;
+            gap: 16px;
+        }
+
+        .kv {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .kv .item {
+            border: 1px solid var(--border);
+            background: var(--panel-2);
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .item .k {
+            color: var(--muted);
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .item .v {
+            margin-top: 4px;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .empty {
+            padding: 28px;
+            text-align: center;
+            color: var(--muted);
+            border: 1px dashed var(--border);
+            border-radius: 10px;
+            background: #fbfdff;
+        }
+
+        .small {
+            color: var(--muted);
+            font-size: 0.78rem;
+            margin-top: 6px;
+        }
+
+        @media (max-width: 1100px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .occupancy-wrap {
+                grid-template-columns: 1fr;
+                justify-items: center;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 760px) {
+            body {
+                padding: 12px;
+            }
+
+            .tabs {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .search input {
+                min-width: 0;
+                width: 100%;
+            }
+
+            .controls {
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+(function () {
+    const DEPTS = ["ER", "Surgery", "CC", "SD"];
+    const DEPT_LABEL = {
+        ER: "Emergency Department",
+        Surgery: "Surgery",
+        CC: "Critical Care",
+        SD: "Step Down"
+    };
+    const TAB_LABEL = {
+        ER: "Emergency",
+        Surgery: "Surgery",
+        CC: "Critical Care",
+        SD: "Step Down"
+    };
+    const PREFIX = { ER: "ER", Surgery: "SURG", CC: "CC", SD: "SD" };
+    const LAMBDA = { ER: 0, Surgery: 0, CC: 50, SD: 100 };
+    const WAIT_RATE = { ER: 150, Surgery: 3750, CC: 3750, SD: 3750 };
+    const CAPACITY = { ER: 25, Surgery: 9, CC: 18, SD: 30 };
+
+    const state = {
+        activeDept: "ER",
+        search: "",
+        sortKey: "score",
+        sortDir: "desc",
+        admissions: { ER: 104, Surgery: 22, CC: 29, SD: 77 },
+        occupied: { ER: 19, Surgery: 6, CC: 14, SD: 24 },
+        patientsByDept: {}
+    };
+
+    function rand(seed) {
+        let t = seed + 0x6D2B79F5;
+        return function () {
+            t += 0x6D2B79F5;
+            let x = Math.imul(t ^ (t >>> 15), 1 | t);
+            x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
+            return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function minutesToHHMM(minutes) {
+        const h = Math.floor(minutes / 60);
+        const m = minutes % 60;
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function priorityBand(score, q1, q2) {
+        if (score >= q2) return "High";
+        if (score >= q1) return "Medium";
+        return "Low";
+    }
+
+    function makePatientId(dept, n) {
+        return `${PREFIX[dept]}-${String(1000 + n).padStart(4, "0")}`;
+    }
+
+    function randomFrom(arr, rng) {
+        return arr[Math.floor(rng() * arr.length)];
+    }
+
+    function generatePatientsForDept(dept, count, seedOffset) {
+        const rng = rand(seedOffset);
+        const srcChoices = DEPTS.filter(d => d !== dept);
+        const list = [];
+        for (let i = 1; i <= count; i++) {
+            const type = rng() < 0.58 ? "Direct" : "Transfer";
+            const fromDept = type === "Direct" ? "External" : randomFrom(srcChoices, rng);
+            const waitMinutes = Math.floor(10 + rng() * 360);
+            const estLos = +(1.0 + rng() * 7.0).toFixed(1);
+            list.push({
+                id: makePatientId(dept, seedOffset * 50 + i),
+                type,
+                fromDept,
+                waitMinutes,
+                estLos,
+                waitCostRate: WAIT_RATE[fromDept === "External" ? dept : fromDept]
+            });
+        }
+        return list;
+    }
+
+    function initPatients() {
+        state.patientsByDept.ER = generatePatientsForDept("ER", 18, 11);
+        state.patientsByDept.Surgery = generatePatientsForDept("Surgery", 14, 22);
+        state.patientsByDept.CC = generatePatientsForDept("CC", 16, 33);
+        state.patientsByDept.SD = generatePatientsForDept("SD", 12, 44);
+    }
+
+    function computeScore(patient, destDept) {
+        const waitHours = patient.waitMinutes / 60;
+        return patient.waitCostRate * waitHours - LAMBDA[destDept] * patient.estLos;
+    }
+
+    function sortedFilteredPatients() {
+        const dept = state.activeDept;
+        const term = state.search.trim().toLowerCase();
+        const base = state.patientsByDept[dept].map(p => {
+            const score = computeScore(p, dept);
+            return { ...p, score };
+        }).filter(p => p.id.toLowerCase().includes(term));
+
+        const scores = base.map(p => p.score).sort((a, b) => a - b);
+        const q1 = scores.length ? scores[Math.floor(scores.length * 0.33)] : 0;
+        const q2 = scores.length ? scores[Math.floor(scores.length * 0.66)] : 0;
+
+        base.forEach(p => {
+            p.priorityBand = priorityBand(p.score, q1, q2);
+        });
+
+        const dir = state.sortDir === "asc" ? 1 : -1;
+        base.sort((a, b) => {
+            if (state.sortKey === "score") return (a.score - b.score) * dir;
+            if (state.sortKey === "wait") return (a.waitMinutes - b.waitMinutes) * dir;
+            return (a.score - b.score) * dir;
+        });
+
+        const recommendedId = base.length ? base[0].id : null;
+        base.forEach(p => {
+            p.recommended = p.id === recommendedId;
+        });
+        return base;
+    }
+
+    function setSort(key) {
+        if (state.sortKey === key) {
+            state.sortDir = state.sortDir === "desc" ? "asc" : "desc";
+        } else {
+            state.sortKey = key;
+            state.sortDir = "desc";
+        }
+        render();
+    }
+
+    function acceptRecommendedPatient() {
+        const dept = state.activeDept;
+        const list = sortedFilteredPatients();
+        const target = list.find(p => p.recommended);
+        if (!target) return;
+
+        state.patientsByDept[dept] = state.patientsByDept[dept].filter(p => p.id !== target.id);
+        state.admissions[dept] += 1;
+        state.occupied[dept] = Math.min(CAPACITY[dept], state.occupied[dept] + 1);
+        render();
+    }
+
+    function incrementWaitTimes() {
+        DEPTS.forEach(d => {
+            state.patientsByDept[d].forEach(p => {
+                p.waitMinutes += 1;
+            });
+        });
+        render(false);
+    }
+
+    function donutStyle(utilPct) {
+        const deg = Math.max(0, Math.min(100, utilPct)) * 3.6;
+        return `background: conic-gradient(var(--primary) 0deg, var(--primary) ${deg}deg, #dfe8f2 ${deg}deg);`;
+    }
+
+    function render(full = true) {
+        const app = document.getElementById("app");
+        const dept = state.activeDept;
+        const patients = sortedFilteredPatients();
+        const recommended = patients.find(p => p.recommended) || null;
+
+        const occupied = state.occupied[dept];
+        const cap = CAPACITY[dept];
+        const available = Math.max(0, cap - occupied);
+        const util = (occupied / cap) * 100;
+
+        const directCount = state.patientsByDept[dept].filter(p => p.type === "Direct").length;
+        const transferCount = state.patientsByDept[dept].filter(p => p.type === "Transfer").length;
+
+        const sortArrowWait = state.sortKey === "wait" ? (state.sortDir === "desc" ? " ↓" : " ↑") : "";
+
+        const rowsHtml = patients.map(p => `
+            <tr class="${p.recommended ? "recommended" : ""}">
+                <td>${p.id}</td>
+                <td><span class="badge ${p.type.toLowerCase()}">${p.type}</span></td>
+                <td>${p.fromDept}</td>
+                <td>${minutesToHHMM(p.waitMinutes)}</td>
+                <td>${p.estLos.toFixed(1)}</td>
+                <td><span class="badge priority-${p.priorityBand.toLowerCase()}">${p.priorityBand}</span></td>
+                <td>${p.recommended ? "Yes" : "No"}</td>
+            </tr>
+        `).join("");
+
+        app.innerHTML = `
+            <div class="header">
+                <div>
+                    <h1>Hospital of Waterloo Operations Dashboard</h1>
+                    <p>Department queue triage and admission support</p>
+                </div>
+                <div class="time-pill">Local Time: ${new Date().toLocaleString()}</div>
+            </div>
+
+            <div class="tabs">
+                ${DEPTS.map(d => `<button class="tab ${d === dept ? "active" : ""}" data-tab="${d}">${TAB_LABEL[d]}</button>`).join("")}
+            </div>
+
+            <div class="content-grid">
+                <div class="panel">
+                    <div class="section-title">${DEPT_LABEL[dept]} Overview</div>
+
+                    <div class="metrics">
+                        <div class="metric-card">
+                            <div class="metric-label">Arrivals Waiting</div>
+                            <div class="metric-value">${directCount}</div>
+                            <div class="metric-sub">Direct queue</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Requests Waiting</div>
+                            <div class="metric-value">${transferCount}</div>
+                            <div class="metric-sub">Transfer queue</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Total Admissions</div>
+                            <div class="metric-value">${state.admissions[dept]}</div>
+                            <div class="metric-sub">Current shift</div>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <div class="search">
+                            <label for="searchInput" class="small">Search Patient ID</label>
+                            <input id="searchInput" type="text" value="${state.search}" placeholder="e.g., ER-1024" />
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        ${patients.length === 0 ? `<div class="empty">No patients waiting</div>` : `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Patient ID</th>
+                                    <th>Type</th>
+                                    <th>From Dept</th>
+                                    <th class="sortable" id="sortWait">Waiting Time (hh:mm)${sortArrowWait}</th>
+                                    <th>Estimated LOS (hrs)</th>
+                                    <th>Priority Band</th>
+                                    <th>Recommended</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>`}
+                    </div>
+                </div>
+
+                <div class="right-col">
+                    <div class="panel">
+                        <div class="section-title">Bed Occupancy</div>
+                        <div class="occupancy-wrap">
+                            <div class="donut" style="${donutStyle(util)}">
+                                <div class="donut-label">${util.toFixed(0)}%</div>
+                            </div>
+                            <div>
+                                <div class="occ-line">Utilization</div>
+                                <div class="occ-main">${occupied} / ${cap} Beds Occupied</div>
+                                <div class="beds-available">
+                                    <span class="num">${available}</span>
+                                    <span>Beds Available</span>
+                                </div>
+                                <div class="small">Compact occupancy widget replaces gradient bar.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="section-title">Next Patient to Accept</div>
+                        ${recommended ? `
+                            <div class="kv">
+                                <div class="item"><div class="k">Patient ID</div><div class="v">${recommended.id}</div></div>
+                                <div class="item"><div class="k">Type</div><div class="v">${recommended.type}</div></div>
+                                <div class="item"><div class="k">From Dept</div><div class="v">${recommended.fromDept}</div></div>
+                                <div class="item"><div class="k">Wait Time</div><div class="v">${minutesToHHMM(recommended.waitMinutes)}</div></div>
+                                <div class="item"><div class="k">Estimated LOS</div><div class="v">${recommended.estLos.toFixed(1)} hrs</div></div>
+                                <div class="item"><div class="k">Priority Score</div><div class="v">${recommended.score.toFixed(1)}</div></div>
+                            </div>
+                            <div style="margin-top: 10px; display:flex; justify-content:flex-end;">
+                                <button class="btn" id="acceptBtn">Accept Patient</button>
+                            </div>
+                            <div class="small">Accepting removes patient from queue and increments admissions.</div>
+                        ` : `<div class="empty">No patients waiting</div>`}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        app.querySelectorAll("[data-tab]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.activeDept = btn.getAttribute("data-tab");
+                state.search = "";
+                state.sortKey = "score";
+                state.sortDir = "desc";
+                render();
+            });
+        });
+
+        const searchInput = document.getElementById("searchInput");
+        if (searchInput) {
+            searchInput.addEventListener("input", (e) => {
+                state.search = e.target.value || "";
+                render();
+            });
+        }
+
+        const sortWait = document.getElementById("sortWait");
+        if (sortWait) sortWait.addEventListener("click", () => setSort("wait"));
+
+        const acceptBtn = document.getElementById("acceptBtn");
+        if (acceptBtn) acceptBtn.addEventListener("click", acceptRecommendedPatient);
+    }
+
+    initPatients();
+    render();
+    setInterval(incrementWaitTimes, 60000);
+})();
+</script>
+</body>
+</html>
